@@ -1,0 +1,270 @@
+{
+  "entities": {
+    "Article": {
+      "title": "Article",
+      "description": "A cricket news article or IPL editorial feature published by the site administrator.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Primary article headline",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "deck": {
+          "type": "string",
+          "description": "Concise editorial summary or sub-headline",
+          "minLength": 5,
+          "maxLength": 320
+        },
+        "body": {
+          "type": "string",
+          "description": "Full editorial prose separated by blank lines for paragraphs",
+          "minLength": 20,
+          "maxLength": 25000
+        },
+        "category": {
+          "type": "string",
+          "description": "Primary editorial section",
+          "enum": ["IPL", "International", "Match Report", "Tactics", "Auction & Transfers"]
+        },
+        "iplTeam": {
+          "type": "string",
+          "description": "Associated IPL franchise code or None",
+          "enum": ["None", "All Teams", "CSK", "MI", "RCB", "KKR", "SRH", "RR", "DC", "PBKS", "GT", "LSG"]
+        },
+        "coverImage": {
+          "type": "string",
+          "description": "Path or URL to cover visual",
+          "maxLength": 500
+        },
+        "coverCaption": {
+          "type": "string",
+          "description": "Editorial figure caption for cover image",
+          "maxLength": 240
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Display name of the editor",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "description": "Publication visibility state",
+          "enum": ["published", "draft"]
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the article is elevated as a lead story"
+        },
+        "readMinutes": {
+          "type": "integer",
+          "description": "Estimated reading time in minutes"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated"
+        }
+      },
+      "required": [
+        "title",
+        "deck",
+        "body",
+        "category",
+        "iplTeam",
+        "coverImage",
+        "coverCaption",
+        "authorId",
+        "authorName",
+        "status",
+        "featured",
+        "readMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IplBriefing": {
+      "title": "IplBriefing",
+      "description": "Franchise editorial briefing and season notebook entry for an IPL team.",
+      "type": "object",
+      "properties": {
+        "teamCode": {
+          "type": "string",
+          "description": "Three or four letter IPL team code",
+          "enum": ["CSK", "MI", "RCB", "KKR", "SRH", "RR", "DC", "PBKS", "GT", "LSG"]
+        },
+        "teamName": {
+          "type": "string",
+          "description": "Full franchise name",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "city": {
+          "type": "string",
+          "description": "Home city",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "homeGround": {
+          "type": "string",
+          "description": "Primary stadium name",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "captain": {
+          "type": "string",
+          "description": "Current squad captain",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "titlesWon": {
+          "type": "integer",
+          "description": "Number of IPL championships won"
+        },
+        "seasonBrief": {
+          "type": "string",
+          "description": "Admin-authored editorial brief about the franchise",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update"
+        }
+      },
+      "required": [
+        "teamCode",
+        "teamName",
+        "city",
+        "homeGround",
+        "captain",
+        "titlesWon",
+        "seasonBrief",
+        "authorId",
+        "updatedAt"
+      ]
+    },
+    "AdSlot": {
+      "title": "AdSlot",
+      "description": "Configurable sponsor or AdSense placement managed from the Admin Panel.",
+      "type": "object",
+      "properties": {
+        "slotId": {
+          "type": "string",
+          "description": "Placement identifier",
+          "enum": ["top-banner", "in-feed", "article-footer"]
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether the ad slot is visible to readers"
+        },
+        "adType": {
+          "type": "string",
+          "description": "Direct sponsor banner or Google AdSense slot",
+          "enum": ["sponsor", "adsense"]
+        },
+        "sponsorLabel": {
+          "type": "string",
+          "description": "Sponsored disclosure label",
+          "maxLength": 60
+        },
+        "headline": {
+          "type": "string",
+          "description": "Sponsor ad headline",
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "description": "Sponsor ad copy",
+          "maxLength": 240
+        },
+        "ctaText": {
+          "type": "string",
+          "description": "Call to action button text",
+          "maxLength": 40
+        },
+        "targetUrl": {
+          "type": "string",
+          "description": "HTTPS destination URL for sponsor click",
+          "maxLength": 400
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "HTTPS URL or compressed image data URI for affiliate/sponsor brand logo",
+          "maxLength": 50000
+        },
+        "adsenseClientId": {
+          "type": "string",
+          "description": "Google AdSense publisher ID (ca-pub-...)",
+          "maxLength": 40
+        },
+        "adsenseSlotId": {
+          "type": "string",
+          "description": "Google AdSense ad unit slot ID",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update"
+        }
+      },
+      "required": [
+        "slotId",
+        "enabled",
+        "adType",
+        "sponsorLabel",
+        "headline",
+        "description",
+        "ctaText",
+        "targetUrl",
+        "logoUrl",
+        "adsenseClientId",
+        "adsenseSlotId",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/articles/{articleId}": {
+      "schema": {
+        "$ref": "#/entities/Article"
+      },
+      "description": "Cricket news and IPL editorial articles."
+    },
+    "/iplBriefings/{teamCode}": {
+      "schema": {
+        "$ref": "#/entities/IplBriefing"
+      },
+      "description": "Editable IPL franchise dossiers and season briefs."
+    },
+    "/adSlots/{slotId}": {
+      "schema": {
+        "$ref": "#/entities/AdSlot"
+      },
+      "description": "Monetization and sponsor ad placements configured by the administrator."
+    }
+  }
+}

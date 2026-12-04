@@ -1,0 +1,6 @@
+{
+  "name": "The Pavilion Dispatch",
+  "description": "Cricket news, IPL franchise coverage, and independent match reporting platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

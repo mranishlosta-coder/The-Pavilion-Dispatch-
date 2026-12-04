@@ -1,0 +1,201 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'mranishlosta@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll([
+        'title', 'deck', 'body', 'category', 'iplTeam',
+        'coverImage', 'coverCaption', 'authorId', 'authorName',
+        'status', 'featured', 'readMinutes', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'title', 'deck', 'body', 'category', 'iplTeam',
+        'coverImage', 'coverCaption', 'authorId', 'authorName',
+        'status', 'featured', 'readMinutes', 'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+      && data.deck is string && data.deck.size() >= 5 && data.deck.size() <= 320
+      && data.body is string && data.body.size() >= 20 && data.body.size() <= 25000
+      && data.category is string && data.category in ['IPL', 'International', 'Match Report', 'Tactics', 'Auction & Transfers']
+      && data.iplTeam is string && data.iplTeam in ['None', 'All Teams', 'CSK', 'MI', 'RCB', 'KKR', 'SRH', 'RR', 'DC', 'PBKS', 'GT', 'LSG']
+      && data.coverImage is string && data.coverImage.size() <= 500
+      && data.coverCaption is string && data.coverCaption.size() <= 240
+      && isValidId(data.authorId)
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+      && data.status is string && data.status in ['published', 'draft']
+      && data.featured is bool
+      && data.readMinutes is int && data.readMinutes >= 1 && data.readMinutes <= 60
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidIplBriefing(data) {
+      return data.keys().hasAll([
+        'teamCode', 'teamName', 'city', 'homeGround',
+        'captain', 'titlesWon', 'seasonBrief', 'authorId', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'teamCode', 'teamName', 'city', 'homeGround',
+        'captain', 'titlesWon', 'seasonBrief', 'authorId', 'updatedAt'
+      ])
+      && data.teamCode is string && data.teamCode in ['CSK', 'MI', 'RCB', 'KKR', 'SRH', 'RR', 'DC', 'PBKS', 'GT', 'LSG']
+      && data.teamName is string && data.teamName.size() >= 2 && data.teamName.size() <= 60
+      && data.city is string && data.city.size() >= 2 && data.city.size() <= 60
+      && data.homeGround is string && data.homeGround.size() >= 2 && data.homeGround.size() <= 100
+      && data.captain is string && data.captain.size() >= 2 && data.captain.size() <= 80
+      && data.titlesWon is int && data.titlesWon >= 0 && data.titlesWon <= 20
+      && data.seasonBrief is string && data.seasonBrief.size() >= 10 && data.seasonBrief.size() <= 2000
+      && isValidId(data.authorId)
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAdSlot(data) {
+      return data.keys().hasAll([
+        'slotId', 'enabled', 'adType', 'sponsorLabel', 'headline',
+        'description', 'ctaText', 'targetUrl', 'adsenseClientId',
+        'adsenseSlotId', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'slotId', 'enabled', 'adType', 'sponsorLabel', 'headline',
+        'description', 'ctaText', 'targetUrl', 'adsenseClientId',
+        'adsenseSlotId', 'updatedAt'
+      ])
+      && data.slotId is string && data.slotId in ['top-banner', 'in-feed', 'article-footer']
+      && data.enabled is bool
+      && data.adType is string && data.adType in ['sponsor', 'adsense']
+      && data.sponsorLabel is string && data.sponsorLabel.size() <= 60
+      && data.headline is string && data.headline.size() <= 120
+      && data.description is string && data.description.size() <= 240
+      && data.ctaText is string && data.ctaText.size() <= 40
+      && data.targetUrl is string && data.targetUrl.size() <= 400
+      && data.adsenseClientId is string && data.adsenseClientId.size() <= 40
+      && data.adsenseSlotId is string && data.adsenseSlotId.size() <= 40
+      && data.updatedAt is timestamp;
+    }
+
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (
+        existing().status == 'published' || isAdmin()
+      );
+
+      allow list: if existing().status == 'published' || isBootstrappedAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'deck', 'body', 'category', 'iplTeam',
+          'coverImage', 'coverCaption', 'status', 'featured',
+          'readMinutes', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(articleId);
+    }
+
+    match /iplBriefings/{teamCode} {
+      allow get: if isValidId(teamCode)
+        && existing().teamCode in ['CSK', 'MI', 'RCB', 'KKR', 'SRH', 'RR', 'DC', 'PBKS', 'GT', 'LSG'];
+
+      allow list: if existing().teamCode in ['CSK', 'MI', 'RCB', 'KKR', 'SRH', 'RR', 'DC', 'PBKS', 'GT', 'LSG'];
+
+      allow create: if isAdmin()
+        && isValidId(teamCode)
+        && teamCode in ['CSK', 'MI', 'RCB', 'KKR', 'SRH', 'RR', 'DC', 'PBKS', 'GT', 'LSG']
+        && isValidIplBriefing(incoming())
+        && incoming().teamCode == teamCode
+        && incoming().authorId == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(teamCode)
+        && isValidIplBriefing(incoming())
+        && incoming().teamCode == existing().teamCode
+        && incoming().authorId == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'teamName', 'city', 'homeGround', 'captain', 'titlesWon', 'seasonBrief', 'authorId', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    match /adSlots/{slotId} {
+      allow get: if isValidId(slotId)
+        && existing().slotId in ['top-banner', 'in-feed', 'article-footer'];
+
+      allow list: if existing().slotId in ['top-banner', 'in-feed', 'article-footer'];
+
+      allow create: if isAdmin()
+        && isValidId(slotId)
+        && slotId in ['top-banner', 'in-feed', 'article-footer']
+        && isValidAdSlot(incoming())
+        && incoming().slotId == slotId
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(slotId)
+        && isValidAdSlot(incoming())
+        && incoming().slotId == existing().slotId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'enabled', 'adType', 'sponsorLabel', 'headline', 'description',
+          'ctaText', 'targetUrl', 'adsenseClientId', 'adsenseSlotId', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}
